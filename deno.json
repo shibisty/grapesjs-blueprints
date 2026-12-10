@@ -1,0 +1,39 @@
+{
+  "name": "@shibisty/grapesjs-blueprints",
+  "version": "0.6.0",
+  "description": "GrapesJS plugin: visual scripting with blueprints (node graphs compiled to plain JavaScript, powered by @blueprintsjs), CDN libraries and script output settings.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "@blueprintsjs/core": "npm:@blueprintsjs/core@^1.0.1",
+    "@blueprintsjs/dom": "npm:@blueprintsjs/dom@^1.0.1",
+    "@blueprintsjs/editor": "npm:@blueprintsjs/editor@^1.0.1",
+    "grapesjs": "npm:grapesjs@^0.21.13"
+  },
+  "unstable": [
+    "sloppy-imports"
+  ],
+  "nodeModulesDir": "none",
+  "minimumDependencyAge": 0,
+  "compilerOptions": {
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "noImplicitOverride": false
+  },
+  "publish": {
+    "include": [
+      "src",
+      "README.md",
+      "LICENSE"
+    ],
+    "exclude": [
+      "src/**/*.test.ts",
+      "src/**/*.spec.ts"
+    ]
+  }
+}
