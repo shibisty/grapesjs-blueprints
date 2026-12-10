@@ -1,6 +1,6 @@
 {
   "name": "@shibisty/grapesjs-blueprints",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "GrapesJS plugin: visual scripting with blueprints (node graphs compiled to plain JavaScript, powered by @blueprintsjs), CDN libraries and script output settings.",
   "license": "MIT",
   "exports": {
