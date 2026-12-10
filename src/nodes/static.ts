@@ -1,35 +1,42 @@
 /**
- * Static CSS of a blueprint: the `css.rule` nodes ("Apply to selector") and the value
- * nodes feeding them are compiled and run in the editor, like a shader graph baked to a
- * texture. The result is CSS text, put into the page CSS as rules of the blueprint.
+ * Static CSS of a script: the "Apply to selector" nodes (`css.rule`) and the value nodes feeding
+ * them are compiled and run ahead of time — like a shader graph baked into a texture. The result
+ * is CSS text for the page (GrapesJS puts it into its CSS composer).
  */
-import { HELPERS, NodeRegistry, buildStandalone, resolveHelpers, type Blueprint, type NodeDef, type NodeInstance } from 'blueprintsjs';
-import { RULE_NODE, cssProperty, styleObject, withState } from './cssNodes';
+import { NodeRegistry, type Blueprint, type NodeInstance } from '@blueprintsjs/core';
+import { buildStandalone, isPure, type ScriptBlueprint, type ScriptNodeDef } from '@blueprintsjs/dom';
+import { RULE_NODE, styleObject, withState } from './style';
 
 const COLLECT = '__css.collect';
 
 export interface StaticRule {
+  /** The "Apply to selector" node. */
   nodeId: string;
+  /** Selector with its state (`.a:hover`). */
   selector: string;
+  /** Media query, or "". */
   media: string;
+  /** CSS properties (kebab-case) → values; empty values are left out. */
   style: Record<string, string>;
 }
 
 export interface StaticCss {
   rules: StaticRule[];
+  /** The rules as CSS text ("" when there are none). */
   css: string;
-  /** Rules that could not be worked out (the node and why). */
+  /** Rules that could not be worked out: the node and why. */
   problems: { nodeId: string; message: string }[];
 }
 
 const EMPTY: StaticCss = { rules: [], css: '', problems: [] };
 
 /** The rule node as an event that hands its rule to `ctx.__css`. */
-function collectDef(rule: NodeDef): NodeDef {
+function collectDef(rule: ScriptNodeDef): ScriptNodeDef {
   return {
     type: COLLECT,
     category: 'style',
     title: 'collect',
+    graph: rule.graph,
     event: true,
     props: rule.props,
     ports: rule.ports,
@@ -60,11 +67,12 @@ export function staticCssText(rules: StaticRule[]): string {
 }
 
 /**
- * Works out the static rules of a blueprint. `root` is what the value nodes see as the
- * page (the canvas document: "Get style" reads the canvas).
+ * Works out the static rules of a script graph. `root` is what the value nodes see as the page
+ * (in an editor: the canvas document, so "Get style" reads the canvas). The registry must have
+ * the style nodes (`grapesjsPlugin`).
  */
 export function staticCss(bp: Blueprint, registry: NodeRegistry, root: unknown): StaticCss {
-  const ruleDef = registry.get(RULE_NODE);
+  const ruleDef = registry.get(RULE_NODE) as ScriptNodeDef | undefined;
   const rules = (bp.nodes || []).filter((n) => n.type === RULE_NODE && !n.disabled);
   if (!ruleDef || !rules.length) return EMPTY;
   const byId = new Map(bp.nodes.map((n) => [n.id, n]));
@@ -85,7 +93,7 @@ export function staticCss(bp: Blueprint, registry: NodeRegistry, root: unknown):
         if (l.to[0] !== id || seen.has(l.from[0])) continue;
         const src = byId.get(l.from[0]);
         if (!src) continue;
-        if (!registry.isPure(src) || src.disabled) {
+        if (!isPure(registry, src) || src.disabled) {
           bad = src;
           break;
         }
@@ -100,23 +108,23 @@ export function staticCss(bp: Blueprint, registry: NodeRegistry, root: unknown):
     seen.forEach((id) => keep.add(id));
   }
   if (!keep.size) return { ...EMPTY, problems };
-  const reg = new NodeRegistry([...registry.list(), collectDef(ruleDef)]);
-  const sub: Blueprint = {
+  // The same registry (its plugins and pin types), plus the collecting node.
+  const reg = new NodeRegistry([], [...registry.plugins]);
+  for (const d of registry.list()) if (reg.get(d.type) !== d) reg.add(d);
+  reg.add(collectDef(ruleDef));
+  const sub = {
     ...bp,
     kind: 'global',
     enabled: true,
     nodes: bp.nodes.filter((n) => keep.has(n.id)).map((n) => (n.type === RULE_NODE ? { ...n, type: COLLECT } : n)),
     links: bp.links.filter((l) => keep.has(l.from[0]) && keep.has(l.to[0])),
-  };
+  } as ScriptBlueprint;
   const out: StaticRule[] = [];
   try {
     const compiled = buildStandalone(sub, reg, { comments: false });
-    const helpers = resolveHelpers(compiled.helpers || [])
-      .map((n) => (HELPERS as Record<string, { code: string }>)[n]?.code || '')
-      .join('\n');
     const ctx: { __css: StaticRule[] } = { __css: [] };
     // eslint-disable-next-line no-new-func
-    const run = new Function(`${helpers}\nreturn ${compiled.code};`)() as (root: unknown, ctx: unknown) => unknown;
+    const run = new Function(`return ${compiled.code};`)() as (root: unknown, ctx: unknown) => unknown;
     const dispose = run(root, ctx);
     if (typeof dispose === 'function') dispose();
     for (const r of ctx.__css) {
@@ -130,10 +138,8 @@ export function staticCss(bp: Blueprint, registry: NodeRegistry, root: unknown):
   } catch (e) {
     problems.push({ nodeId: rules[0].id, message: `Could not compute: ${(e as Error)?.message || e}` });
   }
-  // In the order of the nodes on the graph (top to bottom) — later rules win, like in a file.
+  // In the order of the nodes on the graph (top to bottom): later rules win, as in a file.
   const order = new Map(rules.map((n) => [n.id, n.pos?.[1] ?? 0]));
   out.sort((a, b) => (order.get(a.nodeId) ?? 0) - (order.get(b.nodeId) ?? 0));
   return { rules: out, css: staticCssText(out), problems };
 }
-
-export { cssProperty };

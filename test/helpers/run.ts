@@ -1,4 +1,4 @@
-import { buildScript, createRegistry, type Blueprint, type BuildOptions } from 'blueprintsjs';
+import { buildScript, createRegistry, type ScriptBlueprint as Blueprint, type BuildOptions } from '@blueprintsjs/dom';
 
 export const registry = createRegistry();
 

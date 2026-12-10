@@ -1,5 +1,5 @@
 import type { Editor } from 'grapesjs';
-import type { Blueprint, BlueprintKind } from 'blueprintsjs';
+import type { ScriptBlueprint as Blueprint, BlueprintKind } from '@blueprintsjs/dom';
 import type { ScriptsManager } from '../core/ScriptsManager';
 import { jsSyntaxError, type CodeItem, type CodeLang } from '../core/code';
 import { EVENTS } from '../events';

@@ -1,5 +1,5 @@
 import type { Editor } from 'grapesjs';
-import type { BlueprintKind, ComponentSpec } from 'blueprintsjs';
+import type { BlueprintKind, ComponentSpec } from '@blueprintsjs/dom';
 import { isValidComponentType, type ScriptsManager } from '../core/ScriptsManager';
 import { jsSyntaxError, type CodeItem, type CodeRun } from '../core/code';
 import type { TargetChoice } from '../integration/pages';

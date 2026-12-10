@@ -1,10 +1,13 @@
 import type { Editor } from 'grapesjs';
-import type { NodeRegistry } from 'blueprintsjs';
-import { GraphEditor, type Text } from 'blueprintsjs/editor';
+import type { NodeRegistry } from '@blueprintsjs/core';
+import { GraphEditor, type Text } from '@blueprintsjs/editor';
+import type { ScriptBlueprint } from '@blueprintsjs/dom';
 import { isValidComponentType, type ScriptsManager } from '../core/ScriptsManager';
 import { getLocale, isRtlLocale } from '../i18n';
-import { locales as graphLocales } from 'blueprintsjs/locales';
-import { CSS_NODE_TEXTS } from '../i18n/cssNodes';
+import { scriptEditor } from '@blueprintsjs/dom/editor';
+import { locales as domLocales } from '@blueprintsjs/dom/locales';
+import { locales as editorLocales } from '@blueprintsjs/editor/locales';
+import { locales as grapesLocales } from '../nodes/locales';
 import { componentOf, pickElement, selectorCandidates, suggestHookClass } from '../integration/picker';
 import type { Translator } from '../i18n';
 import { h } from './dom';
@@ -63,7 +66,7 @@ export async function pickSelectorFlow(editor: Editor, t: Translator, host: HTML
 export function graphText(editor: Editor, overrides: Record<string, string> = {}): Text {
   return (key, fallback, ...args) => {
     const lang = (getLocale(editor) || 'en').split('-')[0];
-    const msg = overrides[key] ?? graphLocales[lang]?.[key] ?? CSS_NODE_TEXTS[lang]?.[key] ?? fallback;
+    const msg = overrides[key] ?? grapesLocales[lang]?.[key] ?? domLocales[lang]?.[key] ?? editorLocales[lang]?.[key] ?? fallback;
     let i = 0;
     return msg.replace(/%s/g, () => String(args[i++] ?? ''));
   };
@@ -88,7 +91,7 @@ export interface OpenGraphOptions {
  * Opens the blueprint editor for a script over the whole page. Changes go to the manager
  * (debounced, flushed on close). Resolves when the editor closes.
  */
-export function openGraphEditor(editor: Editor, manager: ScriptsManager, registry: NodeRegistry, id: string, o: OpenGraphOptions = {}): GraphEditor | null {
+export function openGraphEditor(editor: Editor, manager: ScriptsManager, registry: NodeRegistry, id: string, o: OpenGraphOptions = {}): GraphEditor<ScriptBlueprint> | null {
   const bp = manager.get(id);
   if (!bp) return null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -100,35 +103,39 @@ export function openGraphEditor(editor: Editor, manager: ScriptsManager, registr
     latest = null;
   };
   // eslint-disable-next-line prefer-const
-  let ge: GraphEditor;
+  let ge: GraphEditor<ScriptBlueprint>;
   ge = new GraphEditor({
     blueprint: bp,
     registry,
     t: graphText(editor, o.labels),
     dir: isRtlLocale(getLocale(editor)) ? 'rtl' : 'ltr',
-    // Conditions (page / component is / is not) are edited from the Scripts sidebar, not here.
-    pages: () => [],
-    pickSelector:
-      o.t && editor.Canvas.getDocument?.()
-        ? async () => {
-            o.onPick?.(true);
-            try {
-              return await pickSelectorFlow(editor, o.t!, ge.root);
-            } finally {
-              o.onPick?.(false);
-            }
-          }
-        : undefined,
-    code: (b) => {
-      // The JS as the plugin outputs it for this script.
-      latest = b;
-      flush();
-      return manager.codeOf(id).code;
-    },
-    validateComponentType: (type) => {
-      if (!isValidComponentType(type)) return 'a-z, 0-9, "-" (bp-my-block)';
-      return manager.componentTypes(id).includes(type) ? 'taken' : null;
-    },
+    extensions: [
+      scriptEditor({
+        // Conditions (page / component is / is not) are edited from the Scripts sidebar, not here.
+        pages: () => [],
+        pickSelector:
+          o.t && editor.Canvas.getDocument?.()
+            ? async () => {
+                o.onPick?.(true);
+                try {
+                  return await pickSelectorFlow(editor, o.t!, ge.root);
+                } finally {
+                  o.onPick?.(false);
+                }
+              }
+            : undefined,
+        code: (b) => {
+          // The JS as the plugin outputs it for this script.
+          latest = b as typeof bp;
+          flush();
+          return manager.codeOf(id).code;
+        },
+        validateComponentType: (type) => {
+          if (!isValidComponentType(type)) return 'a-z, 0-9, "-" (bp-my-block)';
+          return manager.componentTypes(id).includes(type) ? 'taken' : null;
+        },
+      }),
+    ],
     onChange: (b) => {
       latest = b;
       if (timer) clearTimeout(timer);

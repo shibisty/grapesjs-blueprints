@@ -1,4 +1,4 @@
-import type { Blueprint } from 'blueprintsjs';
+import type { ScriptBlueprint as Blueprint } from '@blueprintsjs/dom';
 
 /** Markup of the popup example (also used in docs/article-popup.md). */
 export const POPUP_HTML = `

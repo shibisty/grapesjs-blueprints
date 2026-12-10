@@ -1,4 +1,4 @@
-import type { Diagnostic } from 'blueprintsjs';
+import type { Diagnostic } from '@blueprintsjs/core';
 import { jsSyntaxError, type CodeItem } from './code';
 
 /**

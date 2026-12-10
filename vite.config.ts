@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite';
 
-// `vite build` — ES module for bundlers: grapesjs and blueprintsjs stay external
-// (blueprintsjs is a dependency, so apps share one copy with their own imports of it).
-// `vite build --mode umd` — the <script> build: blueprintsjs bundled in, only grapesjs external.
-const isLib = (id: string) => id === 'blueprintsjs' || id.startsWith('blueprintsjs/');
+// `vite build` — ES module for bundlers: grapesjs and @blueprintsjs/* stay external
+// (they are dependencies, so apps share one copy with their own imports of it).
+// `vite build --mode umd` — the <script> build: @blueprintsjs/* bundled in, only grapesjs external.
+const isLib = (id: string) => id.startsWith('@blueprintsjs/');
 
 export default defineConfig(({ mode }) =>
   mode === 'umd'

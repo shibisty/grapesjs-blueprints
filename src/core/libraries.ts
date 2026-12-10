@@ -1,4 +1,4 @@
-import { uid } from 'blueprintsjs';
+import { uid } from '@blueprintsjs/core';
 
 export type LibraryFileType = 'js' | 'css';
 

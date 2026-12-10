@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createRegistry } from 'blueprintsjs';
+import { createRegistry } from '@blueprintsjs/dom';
 import { ScriptsManager } from '../src/core/ScriptsManager';
 import { jsSyntaxError, normalizeCode, scopeIds, starterCode, targets } from '../src/core/code';
 

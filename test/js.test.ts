@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'acorn';
-import { createRegistry } from 'blueprintsjs';
+import { createRegistry } from '@blueprintsjs/dom';
 import { ScriptsManager } from '../src/core/ScriptsManager';
 import { componentJs, pageJs, previewJs } from '../src/core/jsBundle';
 import { normalizeCode } from '../src/core/code';

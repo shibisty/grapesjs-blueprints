@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildScript, createRegistry } from 'blueprintsjs';
-import { CSS_NODES } from '../src/blueprints/cssNodes';
-import { staticCss } from '../src/blueprints/blueprintCss';
+import { buildScript, createRegistry } from '@blueprintsjs/dom';
+import { grapesjsPlugin, staticCss } from '../src/nodes';
 import { createEditor, destroyEditor, tick, type Setup } from './helpers/editor';
 import { graph } from './helpers/run';
 
-const registry = createRegistry(CSS_NODES);
+const registry = createRegistry().use(grapesjsPlugin);
 
 let s: Setup | undefined;
 afterEach(async () => {

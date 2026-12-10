@@ -1,5 +1,5 @@
 import type { PluginMeta } from './contract';
-import type { NodeDef } from 'blueprintsjs';
+import type { ScriptNodeDef as NodeDef } from '@blueprintsjs/dom';
 import type { OutputTools } from './core/output';
 import type { FetchLike } from './libs/providers';
 import type { ScriptsLabels } from './i18n/types';
@@ -82,7 +82,7 @@ export function resolveOptions(o: ScriptsPluginOptions = {}): ResolvedOptions {
 
 export const PLUGIN_ID = 'grapesjs-blueprints';
 /** Version of this package (a test checks it against package.json). */
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
 
 /** Options for forms (plugin contract). Changes apply after a reload. */
 export const META: PluginMeta = {

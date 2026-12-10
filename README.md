@@ -75,11 +75,11 @@ Conditions are stored as strings in `target.pages` (blueprints, JS, CSS) and `pa
 - One wire per data input and per exec output (as in UE); several actions in a row — **Sequence**. An exec input takes any number of wires.
 - A **JavaScript** block runs your own code with typed inputs/outputs (optionally async); **Call function / Create object / Call method** use CDN libraries (`gsap.to`, `new Swiper(el, options)`).
 
-All 63 blocks: [nodes.md](https://unpkg.com/blueprintsjs/docs/nodes.md) ([по-русски](https://unpkg.com/blueprintsjs/docs/nodes.ru.md)) in the blueprintsjs docs.
+All 63 blocks: [nodes.md](https://github.com/shibisty/blueprintsjs/blob/master/docs/nodes.md) ([по-русски](https://github.com/shibisty/blueprintsjs/blob/master/docs/nodes.ru.md)) in the blueprintsjs docs.
 
 ### Style blocks (CSS "shaders")
 
-The **Styles** category builds CSS the way a shader graph builds a material:
+The **Styles** category (the plugin's own node module, `src/nodes`) builds CSS the way a shader graph builds a material:
 
 - **Values** — *Color*, *Length* (16 + rem), *Mix colors*, *Lighten / darken*, *Transparency*, *HSL color*, *RGB color*, *Gradient*, *Shadow*, *CSS variable* (`var(--x, fallback)`), *Get style* (computed value). Wire them into each other and into the blocks below; Math, Text and variables work too.
 - **Apply to selector** — a static rule: selector, state (`:hover`, `::before`…), media (`(min-width: 768px)`) and a pin per property (`backgroundColor` → `background-color`, `__brand` → `--brand`). It has no exec pins: the editor computes the graph and the rule becomes part of the page CSS — the canvas, `editor.getCss()`, the publish and the Style Manager (a page's own rule for the same selector wins). It changes with the graph and goes away with the script, and it is never saved into the GrapesJS styles. Global / Unique / component conditions apply as for CSS items. A rule that reads something that only exists while the page runs (an action's output, an event) is reported in the script's problems.
@@ -192,24 +192,27 @@ getGraphEditor(), graphText(), registry, manager
 
 **Events:** `scripts:change` (`{ type, id }`), `scripts:add`, `scripts:update`, `scripts:remove`, `scripts:settings`, `scripts:edit`, `scripts:preview` (`{ running }`).
 
-## The blueprint library: blueprintsjs
+## The blueprint library: @blueprintsjs
 
-The model, the compiler, the 63 blocks and the graph editor live in a separate package, [blueprintsjs](https://www.npmjs.com/package/blueprintsjs), which works without GrapesJS. The plugin depends on it; the UMD build of the plugin includes it, the ES build imports it.
+The model, the compiler, the 63 blocks and the graph editor live in the [@blueprintsjs](https://www.npmjs.com/org/blueprintsjs) packages, which work without GrapesJS; the style blocks are the plugin's own node module (`src/nodes`, exported as `grapesjsPlugin`). The plugin depends on `@blueprintsjs/core`, `/editor` and `/dom`; the UMD build of the plugin includes them, the ES build imports them.
 
 ```js
-import { createRegistry, buildScript } from 'blueprintsjs';
-import { GraphEditor } from 'blueprintsjs/editor';
+import { NodeRegistry } from '@blueprintsjs/core';
+import { GraphEditor } from '@blueprintsjs/editor';
+import { domPlugin, buildScript } from '@blueprintsjs/dom';
+import { scriptEditor } from '@blueprintsjs/dom/editor';
+import { grapesjsPlugin } from 'grapesjs-blueprints';
 
-const registry = createRegistry();
+const registry = new NodeRegistry([], [domPlugin, grapesjsPlugin]);
 const { code, diagnostics } = buildScript([blueprint], registry); // a self-starting ES5 script
-new GraphEditor({ blueprint, registry, onChange: (bp) => save(bp) }).mount();
+new GraphEditor({ blueprint, registry, extensions: [scriptEditor()], onChange: (bp) => save(bp) }).mount();
 ```
 
-Everything blueprintsjs exports is also re-exported by `grapesjs-scripts` (as before), plus `graphLocales` (= `locales` of `blueprintsjs/locales`).
+Since 0.6.0 the plugin no longer re-exports the library (import it from `@blueprintsjs/*`); `VERSION` is the plugin's own (`PLUGIN_VERSION` stays as an alias).
 
-- Writing your own blocks: [custom-nodes.md](https://unpkg.com/blueprintsjs/docs/custom-nodes.md); register them with the `nodes` option or `editor.Scripts.addNode(def)`.
-- Blueprint format: [schema.md](https://unpkg.com/blueprintsjs/docs/schema.md); how the plugin stores scripts in the project: [docs/project-data.md](docs/project-data.md).
-- Compiler, editor, translations: [blueprintsjs docs](https://unpkg.com/blueprintsjs/README.md).
+- Writing your own blocks: [custom-nodes.md](https://github.com/shibisty/blueprintsjs/blob/master/docs/custom-nodes.md); register them with the `nodes` option or `editor.Scripts.addNode(def)`.
+- Blueprint format: [schema.md](https://github.com/shibisty/blueprintsjs/blob/master/docs/schema.md); how the plugin stores scripts in the project: [docs/project-data.md](docs/project-data.md).
+- Compiler, editor, translations: [blueprintsjs](https://github.com/shibisty/blueprintsjs#readme).
 
 ## Security
 
@@ -218,7 +221,7 @@ A blueprint is code that runs on the published site; the **JavaScript** block an
 ## Development
 
 ```bash
-npm install         # also links ../../../blueprintsjs (see package.json)
+npm install
 npm run typecheck
 npm test            # vitest + jsdom, real GrapesJS
 npm run build

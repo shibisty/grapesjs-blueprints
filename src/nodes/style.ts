@@ -1,18 +1,18 @@
 /**
- * Style nodes of the blueprints — "shaders" for CSS.
+ * Style nodes of the GrapesJS editor — "shaders" for CSS.
  *
  * Values (colours, units, gradients, shadows…) are pure nodes: their JS expressions
  * work in the page script and in the editor, where `css.rule` graphs are worked out
- * ahead of time (see `blueprintCss.ts`) and become ordinary GrapesJS rules.
+ * ahead of time (see `staticCss`) and become ordinary GrapesJS rules.
  *
  * - `css.rule` ("Apply to selector") has no exec pins: the editor computes it and puts
  *   the rule into the page CSS (canvas, Style Manager, publish). Nothing at runtime.
  * - `css.apply`, `css.setVar` are actions: they change styles while the page runs.
  */
-import type { CompileContext, NodeDef, PinDef, Ports } from 'blueprintsjs';
+import type { Ports } from '@blueprintsjs/core';
+import type { CompileContext, PinDef, ScriptNodeDef } from '@blueprintsjs/dom';
 
 export const STYLE_CATEGORY = 'style';
-const COLOR = '#c2185b';
 const EXEC_IN: PinDef = { id: 'exec', type: 'exec' };
 const THEN: PinDef = { id: 'then', type: 'exec' };
 
@@ -120,7 +120,7 @@ export function withState(sel: string, state: string): string {
     .join(', ');
 }
 
-const pure = (def: Omit<NodeDef, 'category' | 'color'>): NodeDef => ({ category: STYLE_CATEGORY, color: COLOR, ...def });
+const pure = (def: Omit<ScriptNodeDef, 'category'>): ScriptNodeDef => ({ category: STYLE_CATEGORY, ...def });
 
 const num = (id: string, label: string, d: number): PinDef => ({ id, type: 'number', label, default: d });
 const str = (id: string, label: string, d: string): PinDef => ({ id, type: 'string', label, default: d });
@@ -128,7 +128,7 @@ const str = (id: string, label: string, d: string): PinDef => ({ id, type: 'stri
 export const RULE_NODE = 'css.rule';
 export const APPLY_NODE = 'css.apply';
 
-export const CSS_NODES: NodeDef[] = [
+export const CSS_NODES: ScriptNodeDef[] = [
   pure({
     type: 'css.color',
     title: 'Color',
@@ -270,10 +270,12 @@ export const CSS_NODES: NodeDef[] = [
   {
     type: RULE_NODE,
     category: STYLE_CATEGORY,
-    color: '#ad1457',
     title: 'Apply to selector',
     description: 'A CSS rule worked out in the editor: it goes into the page CSS (canvas, Style Manager, publish). Add a pin per property: backgroundColor, padding, __brand (--brand).',
     keywords: ['rule', 'style', 'selector', 'static', 'shader'],
+    // An event to the validator (a graph of rules alone is not "a script without events"); it
+    // compiles to nothing: the editor works the rule out (staticCss).
+    event: true,
     props: [
       { id: 'selector', type: 'selector', label: 'Selector', default: '' },
       { id: 'state', type: 'select', label: 'State', default: '', options: STATES },
@@ -281,13 +283,12 @@ export const CSS_NODES: NodeDef[] = [
       { id: 'properties', type: 'pins', label: 'Properties', default: DEFAULT_PROPS },
     ],
     ports: (p): Ports => ({ inputs: propPins(p), outputs: [] }),
-    // Nothing at runtime: the editor computes the rule (blueprintCss.ts).
+    // Nothing at runtime: the editor computes the rule (staticCss).
     compile: () => ({ outputs: {} }),
   },
   {
     type: APPLY_NODE,
     category: STYLE_CATEGORY,
-    color: '#ad1457',
     title: 'Apply styles',
     description: 'Sets a CSS rule while the page runs (each run replaces it). Without a selector: inline styles of the target.',
     keywords: ['rule', 'style', 'runtime', 'set'],
@@ -316,7 +317,6 @@ export const CSS_NODES: NodeDef[] = [
   {
     type: 'css.setVar',
     category: STYLE_CATEGORY,
-    color: '#ad1457',
     title: 'Set CSS variable',
     description: 'Sets a custom property (--name) on the target (the page root by default); every rule using var(--name) follows.',
     keywords: ['custom property', 'token', 'theme', 'variable'],

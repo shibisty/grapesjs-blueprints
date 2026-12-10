@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { locales } from '../src/i18n';
-import { graphLocales, BUILTIN_NODES } from '../src/index';
+import { BUILTIN_NODES } from '@blueprintsjs/dom';
+import { locales as graphLocales } from '@blueprintsjs/dom/locales';
+import { CSS_NODES } from '../src/nodes';
+import { locales as styleLocales } from '../src/nodes/locales';
 
 const placeholders = (s: string) => (s.match(/%s/g) || []).length;
 
@@ -26,5 +29,9 @@ describe('i18n', () => {
     }
     expect(Object.keys(graphLocales.ru).sort()).toEqual(Object.keys(graphLocales.uk).sort());
     for (const k of Object.keys(graphLocales.ru)) expect(placeholders(graphLocales.uk[k]), k).toBe(placeholders(graphLocales.ru[k]));
+  });
+
+  it('the style nodes (@blueprintsjs/grapesjs) in ru/uk', () => {
+    for (const [lang, d] of Object.entries(styleLocales)) for (const n of CSS_NODES) expect(d[`node.${n.type}`], `${lang} node.${n.type}`).toBeTruthy();
   });
 });

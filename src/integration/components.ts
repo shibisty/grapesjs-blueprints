@@ -1,5 +1,6 @@
 import type { Editor } from 'grapesjs';
-import { buildStandalone, type Blueprint, type ComponentSpec, type NodeRegistry } from 'blueprintsjs';
+import { buildStandalone, type ScriptBlueprint as Blueprint, type ComponentSpec } from '@blueprintsjs/dom';
+import { type NodeRegistry } from '@blueprintsjs/core';
 import type { ScriptsManager } from '../core/ScriptsManager';
 import { jsSyntaxError, type CodeItem } from '../core/code';
 import { componentJs } from '../core/jsBundle';

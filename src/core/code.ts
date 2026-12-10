@@ -1,4 +1,5 @@
-import { uid, type BlueprintKind, type ComponentSpec, type TemplateTarget } from 'blueprintsjs';
+import { uid } from '@blueprintsjs/core';
+import { type BlueprintKind, type ComponentSpec, type TemplateTarget } from '@blueprintsjs/dom';
 
 /**
  * Hand-written JavaScript and CSS, next to the blueprints. Same kinds and

@@ -1,6 +1,7 @@
 import type { Editor } from 'grapesjs';
-import { createRegistry, type Blueprint, type BlueprintKind, type BuildResult, type NodeDef, type NodeRegistry } from 'blueprintsjs';
-import { diagnosticText, type GraphEditor } from 'blueprintsjs/editor';
+import { createRegistry, type ScriptBlueprint as Blueprint, type BlueprintKind, type BuildResult, type ScriptNodeDef as NodeDef } from '@blueprintsjs/dom';
+import { type NodeRegistry } from '@blueprintsjs/core';
+import { diagnosticText, type GraphEditor as AnyGraphEditor } from '@blueprintsjs/editor';
 import { ScriptsManager, type BuildPageOptions, type CreateScriptInit, type ScriptsSettings } from './core/ScriptsManager';
 import type { CodeItem, CodeLang, CreateCodeInit, PageScope } from './core/code';
 import { COMMANDS, EVENTS } from './events';
@@ -21,8 +22,7 @@ import { rulesEditor } from './ui/rules';
 import { openRecordCodeDialog, recordRule, type RecordRef } from './ui/recordCode';
 import { contentSelect } from './ui/content';
 import { CssItems } from './integration/cssItems';
-import { CSS_NODES, RULE_NODE } from './blueprints/cssNodes';
-import { staticCss, type StaticCss } from './blueprints/blueprintCss';
+import { RULE_NODE, grapesjsPlugin, staticCss, type StaticCss } from './nodes';
 import { PageCss } from './integration/pageCss';
 import { PageCssEditorView } from './ui/pageCssEditor';
 import { openLibraryDialog } from './ui/libraries';
@@ -31,6 +31,9 @@ import { openCodeDialog, openCreateDialog, openModal } from './ui/modals';
 import { openSettingsDialog } from './ui/settings';
 import { Sidebar } from './ui/Sidebar';
 import { injectCss } from './ui/styles';
+
+/** The blueprint editor of a script. */
+type GraphEditor = AnyGraphEditor<Blueprint>;
 
 export const PANEL_BUTTON_ID = 'scripts';
 
@@ -123,7 +126,7 @@ function scriptsPlugin(editor: Editor, userOpts: ScriptsPluginOptions = {}): voi
   const offControl = registerControl(editor, META, () => publicOptions(opts), () => undefined);
   registerMessages(editor);
   const t: Translator = createTranslator(editor, opts.labels);
-  const registry = createRegistry([...CSS_NODES, ...opts.nodes]);
+  const registry = createRegistry(opts.nodes).use(grapesjsPlugin);
   // Static CSS of the blueprints ("Apply to selector"), cached by graph.
   const bpCss = new Map<string, { sig: string; res: StaticCss }>();
   const staticOf = (bp: Blueprint): StaticCss => {
